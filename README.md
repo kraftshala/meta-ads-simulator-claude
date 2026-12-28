@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ads Manager Simulator
 
-## Getting Started
+A practice sandbox that mirrors Meta Ads Manager's interface so students can rehearse **campaign execution, reporting, and analysis** without touching a real ad account or spending real money.
 
-First, run the development server:
+## What it does
+
+- **Replicates the real Ads Manager UI**: the Campaigns / Ad sets / Ads table hierarchy, column pickers, saved-view chips, the multi-step "Create campaign" flow (objective → campaign/ad set/ad setup with a live ad preview → review & publish), the full-screen Performance/Budget/Actions insights drill-down with charts, and the Edit side panel.
+- **Simulates realistic delivery**: every campaign/ad set/ad generates deterministic, objective-aware performance (impressions, reach, clicks, spend, results, CPM/CPC/CTR, cost per result, a "learning phase" during the first few days, daily pacing noise, Advantage+ budget distribution across ad sets/ads).
+- **A simulator clock**: a distinct purple/blue bar at the very top (clearly separate from the Meta-style chrome below it) lets students fast-forward the account's simulated date by 1 or 7 days so results accumulate without waiting in real time. All data is deterministic given the clock position, so reloading the page never changes the numbers.
+- **Analysis tools**: a Breakdown dropdown (Age / Gender / Platform / Device) expands every row into sub-rows so students can practice reading where delivery concentrated.
+- **Reporting**: CSV export at the account level, per-table level, and per-entity level (from the insights panel).
+- **No backend required**: all state lives in the browser via `localStorage` (Zustand `persist`), so it deploys as a static-friendly Next.js app with zero environment variables or database setup.
+
+This is a teaching tool, not a connector to any real Meta account — nothing here spends money, touches Meta's API, or publishes real ads.
+
+## Running locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploying to Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Push this repository to GitHub.
+2. In Vercel, "Add New… → Project" and import the repo. No environment variables are needed — accept the Next.js defaults and deploy.
 
-## Learn More
+## Resetting a student's data
 
-To learn more about Next.js, take a look at the following resources:
+Each browser stores its own simulator state in `localStorage` under the key `meta-ads-simulator-store`. The purple top bar has a **Reset** button that reseeds the account back to the original demo data — useful between class sessions or students.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `src/lib/types.ts` – data model (Campaign/AdSet/Ad/Audience/etc.)
+- `src/lib/simulate.ts` – the deterministic performance engine (budget allocation, learning phase, pacing, CPM/CTR/conversion simulation)
+- `src/lib/breakdown.ts` – age/gender/platform/device breakdown math
+- `src/lib/store.ts` – Zustand store (persisted to `localStorage`)
+- `src/lib/seed.ts` – the demo campaigns an account starts with
+- `src/components/` – UI, organized by area (`manager/` table chrome, `create/` the campaign wizard, `insights/` the drill-down panel, `edit/` the edit drawer)
