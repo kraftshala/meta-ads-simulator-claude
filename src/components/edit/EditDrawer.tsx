@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X, Folder, LayoutGrid, FileText, ChevronRight, MoreHorizontal, BarChart2, Pencil, History } from "lucide-react";
 import { useAdsStore } from "@/lib/store";
 import { EntityLevel, CallToAction, CTA_LABELS, DestinationType } from "@/lib/types";
 import {
@@ -18,6 +18,7 @@ import {
   APP_STORE_LABELS,
 } from "@/lib/goals";
 import { AdPreviewCard } from "../create/AdPreviewCard";
+import { LocationPicker, DetailedTargetingPicker } from "../shared/TargetingPickers";
 
 const inputCls =
   "w-full rounded-md border border-[var(--meta-border)] px-3 py-2 text-[13px] outline-none focus:border-[var(--meta-blue)]";
@@ -67,10 +68,20 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
   const updateAd = useAdsStore((s) => s.updateAd);
   const log = useAdsStore((s) => s.log);
 
-  const campaign = level === "campaigns" ? campaigns.find((c) => c.id === id) : undefined;
-  const adSet = level === "adsets" ? adSets.find((a) => a.id === id) : undefined;
-  const ad = level === "ads" ? ads.find((a) => a.id === id) : undefined;
-  const adSetCampaign = adSet ? campaigns.find((c) => c.id === adSet.campaignId) : undefined;
+  // Real Ads Manager opens the same full-screen standalone editor for the
+  // whole campaign no matter which row's "Edit" link you click — it just
+  // starts you on that row's level in the tree. Resolve the full
+  // campaign/ad set/ad chain here regardless of entry point.
+  const clickedCampaign = level === "campaigns" ? campaigns.find((c) => c.id === id) : undefined;
+  const clickedAdSet = level === "adsets" ? adSets.find((a) => a.id === id) : undefined;
+  const clickedAd = level === "ads" ? ads.find((a) => a.id === id) : undefined;
+
+  const adSet = clickedAdSet ?? (clickedAd ? adSets.find((a) => a.id === clickedAd.adSetId) : undefined) ?? (clickedCampaign ? adSets.find((a) => a.campaignId === clickedCampaign.id) : undefined);
+  const campaign = clickedCampaign ?? (adSet ? campaigns.find((c) => c.id === adSet.campaignId) : undefined);
+  const ad = clickedAd ?? (adSet ? ads.find((a) => a.adSetId === adSet.id) : undefined);
+  const adSetCampaign = campaign;
+
+  const [subStep, setSubStep] = useState<EntityLevel>(level);
 
   const [campaignForm, setCampaignForm] = useState(() =>
     campaign
@@ -95,13 +106,13 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
           bidStrategy: adSet.bidStrategy,
           bidAmount: adSet.bidAmount,
           advantageAudience: adSet.advantageAudience,
-          locations: adSet.audience.locations.join(", "),
+          locations: adSet.audience.locations,
           ageMin: adSet.audience.ageMin,
           ageMax: adSet.audience.ageMax,
           genders: adSet.audience.genders,
           languages: adSet.audience.languages.join(", "),
-          interests: adSet.audience.interests.join(", "),
-          excludedInterests: adSet.audience.excludedInterests.join(", "),
+          interests: adSet.audience.interests,
+          excludedInterests: adSet.audience.excludedInterests,
           placementType: adSet.placementType,
           platforms: adSet.platforms,
           devices: adSet.devices,
@@ -154,13 +165,13 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
         advantageAudience: adSetForm.advantageAudience,
         audience: {
           ...adSet.audience,
-          locations: adSetForm.locations.split(",").map((s) => s.trim()).filter(Boolean),
+          locations: adSetForm.locations,
           ageMin: adSetForm.ageMin,
           ageMax: adSetForm.ageMax,
           genders: adSetForm.genders,
           languages: adSetForm.languages.split(",").map((s) => s.trim()).filter(Boolean),
-          interests: adSetForm.interests.split(",").map((s) => s.trim()).filter(Boolean),
-          excludedInterests: adSetForm.excludedInterests.split(",").map((s) => s.trim()).filter(Boolean),
+          interests: adSetForm.interests,
+          excludedInterests: adSetForm.excludedInterests,
         },
         placementType: adSetForm.placementType,
         platforms: adSetForm.platforms,
@@ -197,19 +208,77 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
   const conversionLocations = adSetCampaign ? CONVERSION_LOCATIONS[adSetCampaign.objective] : [];
   const performanceGoalGroups = adSetCampaign ? PERFORMANCE_GOAL_GROUPS[adSetCampaign.objective] : [];
 
+  const treeItems: { key: EntityLevel; icon: typeof Folder; label: string; indent: number; enabled: boolean }[] = [
+    { key: "campaigns", icon: Folder, label: campaignForm?.name || "Campaign", indent: 0, enabled: !!campaignForm },
+    { key: "adsets", icon: LayoutGrid, label: adSetForm?.name || "Ad set", indent: 1, enabled: !!adSetForm },
+    { key: "ads", icon: FileText, label: adForm?.name || "Ad", indent: 2, enabled: !!adForm },
+  ];
+  const visibleTreeItems = treeItems.filter((t) => t.enabled);
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30">
-      <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex bg-white">
+      <div className="flex w-14 shrink-0 flex-col items-center gap-2 bg-[#0b1420] py-3">
+        <button onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-lg text-[#b6c2cc] hover:bg-white/10">
+          <X size={18} />
+        </button>
+        <button className="flex h-10 w-10 items-center justify-center rounded-lg text-[#b6c2cc] hover:bg-white/10">
+          <BarChart2 size={18} />
+        </button>
+        <button className="flex h-10 w-10 items-center justify-center rounded-lg bg-white text-[#0b1420]">
+          <Pencil size={18} />
+        </button>
+        <button className="flex h-10 w-10 items-center justify-center rounded-lg text-[#b6c2cc] hover:bg-white/10">
+          <History size={18} />
+        </button>
+      </div>
+
+      <div className="w-72 shrink-0 overflow-y-auto border-r border-[var(--meta-border)] bg-[#fafbfc] p-3 text-[13px]">
+        {visibleTreeItems.map((item) => {
+          const Icon = item.icon;
+          const active = subStep === item.key;
+          return (
+            <button
+              key={item.key}
+              onClick={() => setSubStep(item.key)}
+              style={{ marginLeft: item.indent * 14 }}
+              className={`mb-1 flex items-center gap-2 rounded-md px-2 py-1.5 text-left ${
+                active ? "bg-[#e7f3ff] font-medium text-[var(--meta-blue)]" : "hover:bg-gray-100"
+              }`}
+            >
+              <Icon size={14} className="shrink-0" />
+              <span className="truncate">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-center justify-between border-b border-[var(--meta-border)] px-5 py-3">
-          <div className="text-[15px] font-semibold">
-            Edit {level === "campaigns" ? "campaign" : level === "adsets" ? "ad set" : "ad"}
+          <div className="flex min-w-0 items-center gap-1.5 text-[14px] text-[var(--meta-grey)]">
+            {visibleTreeItems.map((item, i) => {
+              const Icon = item.icon;
+              const isLast = i === visibleTreeItems.length - 1;
+              return (
+                <span key={item.key} className="flex min-w-0 items-center gap-1.5">
+                  {i > 0 && <ChevronRight size={14} className="shrink-0 text-gray-300" />}
+                  <Icon size={14} className="shrink-0" />
+                  <span className={`truncate ${isLast ? "font-medium text-[#1c1e21]" : ""}`}>{item.label}</span>
+                </span>
+              );
+            })}
           </div>
-          <button onClick={onClose} className="rounded-full p-1.5 hover:bg-gray-100">
-            <X size={18} />
-          </button>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="text-[13px] text-[var(--meta-grey)]">
+              {campaign?.status === "ACTIVE" ? "Active" : "Paused"}
+            </span>
+            <button className="rounded-full p-1.5 hover:bg-gray-100">
+              <MoreHorizontal size={16} className="text-[var(--meta-grey)]" />
+            </button>
+          </div>
         </div>
+
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {campaignForm && (
+          {campaignForm && subStep === "campaigns" && (
             <>
               <Field label="Campaign name">
                 <input
@@ -260,7 +329,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
             </>
           )}
 
-          {adSetForm && (
+          {adSetForm && subStep === "adsets" && (
             <>
               <Field label="Ad set name">
                 <input
@@ -270,10 +339,9 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                 />
               </Field>
               <Field label="Locations">
-                <input
-                  className={inputCls}
+                <LocationPicker
                   value={adSetForm.locations}
-                  onChange={(e) => setAdSetForm({ ...adSetForm, locations: e.target.value })}
+                  onChange={(locations) => setAdSetForm({ ...adSetForm, locations })}
                 />
               </Field>
               {adSetCampaign?.objective === "APP_PROMOTION" && (
@@ -448,20 +516,16 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   onChange={(e) => setAdSetForm({ ...adSetForm, languages: e.target.value })}
                 />
               </Field>
-              <Field label="Detailed targeting — include">
-                <input
-                  className={inputCls}
-                  value={adSetForm.interests}
-                  onChange={(e) => setAdSetForm({ ...adSetForm, interests: e.target.value })}
-                />
-              </Field>
-              <Field label="Detailed targeting — exclude">
-                <input
-                  className={inputCls}
-                  value={adSetForm.excludedInterests}
-                  onChange={(e) => setAdSetForm({ ...adSetForm, excludedInterests: e.target.value })}
-                />
-              </Field>
+              <DetailedTargetingPicker
+                label="Detailed targeting — include people who match"
+                value={adSetForm.interests}
+                onChange={(interests) => setAdSetForm({ ...adSetForm, interests })}
+              />
+              <DetailedTargetingPicker
+                label="Detailed targeting — exclude people who match"
+                value={adSetForm.excludedInterests}
+                onChange={(excludedInterests) => setAdSetForm({ ...adSetForm, excludedInterests })}
+              />
 
               <div className="border-t border-[var(--meta-border)] pt-3">
                 <div className="mb-2 text-[13px] font-semibold">Placements</div>
@@ -549,7 +613,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
             </>
           )}
 
-          {adForm && (
+          {adForm && subStep === "ads" && (
             <>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Ad name">
@@ -658,7 +722,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
             </>
           )}
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-[var(--meta-border)] px-5 py-3">
+        <div className="flex items-center justify-between border-t border-[var(--meta-border)] px-5 py-3">
           <button onClick={onClose} className="rounded-md border border-[var(--meta-border)] px-4 py-2 text-[13px] font-medium hover:bg-gray-50">
             Cancel
           </button>
