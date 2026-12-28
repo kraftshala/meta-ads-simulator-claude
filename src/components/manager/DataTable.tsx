@@ -53,6 +53,7 @@ export function DataTable({
   setSelected,
   onToggleStatus,
   onOpenInsights,
+  onNameClick,
   onEdit,
   onDuplicate,
   breakdown,
@@ -66,6 +67,7 @@ export function DataTable({
   setSelected: (s: Set<string>) => void;
   onToggleStatus: (row: RowData) => void;
   onOpenInsights: (row: RowData) => void;
+  onNameClick: (row: RowData) => void;
   onEdit: (row: RowData) => void;
   onDuplicate: (row: RowData) => void;
   breakdown: BreakdownKey;
@@ -182,6 +184,7 @@ export function DataTable({
               onSelect={() => toggleRow(row.id)}
               onToggleStatus={() => onToggleStatus(row)}
               onOpenInsights={() => onOpenInsights(row)}
+              onNameClick={() => onNameClick(row)}
               onEdit={() => onEdit(row)}
               onDuplicate={() => onDuplicate(row)}
               breakdown={breakdown}
@@ -234,6 +237,7 @@ function RowBlock({
   onSelect,
   onToggleStatus,
   onOpenInsights,
+  onNameClick,
   onEdit,
   onDuplicate,
   breakdown,
@@ -247,6 +251,7 @@ function RowBlock({
   onSelect: () => void;
   onToggleStatus: () => void;
   onOpenInsights: () => void;
+  onNameClick: () => void;
   onEdit: () => void;
   onDuplicate: () => void;
   breakdown: BreakdownKey;
@@ -286,7 +291,7 @@ function RowBlock({
           </button>
         </td>
         <td className="px-2 py-2 align-top">
-          <button onClick={onOpenInsights} className="text-left font-medium text-[var(--meta-blue)] hover:underline">
+          <button onClick={onNameClick} className="text-left font-medium text-[var(--meta-blue)] hover:underline">
             {row.name}
           </button>
           {hover && (

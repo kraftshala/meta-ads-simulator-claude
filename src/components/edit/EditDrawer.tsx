@@ -9,6 +9,11 @@ import {
   PERFORMANCE_GOALS,
   defaultPerformanceGoal,
   DESTINATION_LABELS,
+  SPECIAL_AD_CATEGORY_LABELS,
+  SpecialAdCategory,
+  PLACEMENT_TYPES,
+  DEVICE_OPTIONS,
+  DEVICE_LABELS,
 } from "@/lib/goals";
 import { AdPreviewCard } from "../create/AdPreviewCard";
 
@@ -66,7 +71,14 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
   const adSetCampaign = adSet ? campaigns.find((c) => c.id === adSet.campaignId) : undefined;
 
   const [campaignForm, setCampaignForm] = useState(() =>
-    campaign ? { name: campaign.name, budget: campaign.budget, advantageBudget: campaign.advantageBudget } : null
+    campaign
+      ? {
+          name: campaign.name,
+          budget: campaign.budget,
+          advantageBudget: campaign.advantageBudget,
+          specialAdCategories: campaign.specialAdCategories,
+        }
+      : null
   );
   const [adSetForm, setAdSetForm] = useState(() =>
     adSet
@@ -81,12 +93,17 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
           bidStrategy: adSet.bidStrategy,
           bidAmount: adSet.bidAmount,
           advantageAudience: adSet.advantageAudience,
+          locations: adSet.audience.locations.join(", "),
           ageMin: adSet.audience.ageMin,
           ageMax: adSet.audience.ageMax,
           genders: adSet.audience.genders,
           languages: adSet.audience.languages.join(", "),
           interests: adSet.audience.interests.join(", "),
           excludedInterests: adSet.audience.excludedInterests.join(", "),
+          placementType: adSet.placementType,
+          platforms: adSet.platforms,
+          devices: adSet.devices,
+          placementTypes: adSet.placementTypes,
         }
       : null
   );
@@ -115,6 +132,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
         name: campaignForm.name,
         budget: campaignForm.budget,
         advantageBudget: campaignForm.advantageBudget,
+        specialAdCategories: campaignForm.specialAdCategories,
       });
       log(`Edited campaign "${campaignForm.name}".`);
     }
@@ -132,6 +150,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
         advantageAudience: adSetForm.advantageAudience,
         audience: {
           ...adSet.audience,
+          locations: adSetForm.locations.split(",").map((s) => s.trim()).filter(Boolean),
           ageMin: adSetForm.ageMin,
           ageMax: adSetForm.ageMax,
           genders: adSetForm.genders,
@@ -139,6 +158,10 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
           interests: adSetForm.interests.split(",").map((s) => s.trim()).filter(Boolean),
           excludedInterests: adSetForm.excludedInterests.split(",").map((s) => s.trim()).filter(Boolean),
         },
+        placementType: adSetForm.placementType,
+        platforms: adSetForm.platforms,
+        devices: adSetForm.devices,
+        placementTypes: adSetForm.placementTypes,
       });
       log(`Edited ad set "${adSetForm.name}".`);
     }
@@ -171,7 +194,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30">
-      <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
+      <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-[var(--meta-border)] px-5 py-3">
           <div className="text-[15px] font-semibold">
             Edit {level === "campaigns" ? "campaign" : level === "adsets" ? "ad set" : "ad"}
@@ -189,6 +212,27 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   value={campaignForm.name}
                   onChange={(e) => setCampaignForm({ ...campaignForm, name: e.target.value })}
                 />
+              </Field>
+              <Field label="Special ad categories">
+                <div className="flex flex-wrap gap-3">
+                  {(Object.keys(SPECIAL_AD_CATEGORY_LABELS) as SpecialAdCategory[]).map((cat) => (
+                    <label key={cat} className="flex items-center gap-1.5 text-[13px]">
+                      <input
+                        type="checkbox"
+                        checked={campaignForm.specialAdCategories.includes(cat)}
+                        onChange={() =>
+                          setCampaignForm({
+                            ...campaignForm,
+                            specialAdCategories: campaignForm.specialAdCategories.includes(cat)
+                              ? campaignForm.specialAdCategories.filter((c) => c !== cat)
+                              : [...campaignForm.specialAdCategories, cat],
+                          })
+                        }
+                      />
+                      {SPECIAL_AD_CATEGORY_LABELS[cat]}
+                    </label>
+                  ))}
+                </div>
               </Field>
               <ToggleRow
                 label="Advantage+ campaign budget"
@@ -218,6 +262,13 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   className={inputCls}
                   value={adSetForm.name}
                   onChange={(e) => setAdSetForm({ ...adSetForm, name: e.target.value })}
+                />
+              </Field>
+              <Field label="Locations">
+                <input
+                  className={inputCls}
+                  value={adSetForm.locations}
+                  onChange={(e) => setAdSetForm({ ...adSetForm, locations: e.target.value })}
                 />
               </Field>
               <div className="grid grid-cols-2 gap-3">
@@ -385,6 +436,90 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   onChange={(e) => setAdSetForm({ ...adSetForm, excludedInterests: e.target.value })}
                 />
               </Field>
+
+              <div className="border-t border-[var(--meta-border)] pt-3">
+                <div className="mb-2 text-[13px] font-semibold">Placements</div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setAdSetForm({ ...adSetForm, placementType: "ADVANTAGE" })}
+                    className={`rounded-md border px-3 py-1.5 text-[13px] ${
+                      adSetForm.placementType === "ADVANTAGE"
+                        ? "border-[var(--meta-blue)] bg-[#e7f3ff] text-[var(--meta-blue)]"
+                        : "border-[var(--meta-border)]"
+                    }`}
+                  >
+                    Advantage+ placements
+                  </button>
+                  <button
+                    onClick={() => setAdSetForm({ ...adSetForm, placementType: "MANUAL" })}
+                    className={`rounded-md border px-3 py-1.5 text-[13px] ${
+                      adSetForm.placementType === "MANUAL"
+                        ? "border-[var(--meta-blue)] bg-[#e7f3ff] text-[var(--meta-blue)]"
+                        : "border-[var(--meta-border)]"
+                    }`}
+                  >
+                    Manual placements
+                  </button>
+                </div>
+                {adSetForm.placementType === "MANUAL" && (
+                  <div className="mt-3 space-y-3">
+                    <Field label="Platforms">
+                      <div className="flex flex-wrap gap-3">
+                        {(["facebook", "instagram", "messenger", "audienceNetwork"] as const).map((p) => (
+                          <label key={p} className="flex items-center gap-1.5 text-[13px]">
+                            <input
+                              type="checkbox"
+                              checked={adSetForm.platforms[p]}
+                              onChange={(e) =>
+                                setAdSetForm({ ...adSetForm, platforms: { ...adSetForm.platforms, [p]: e.target.checked } })
+                              }
+                            />
+                            {p === "audienceNetwork" ? "Audience Network" : p[0].toUpperCase() + p.slice(1)}
+                          </label>
+                        ))}
+                      </div>
+                    </Field>
+                    <Field label="Devices">
+                      <div className="flex gap-2">
+                        {DEVICE_OPTIONS.map((d) => (
+                          <button
+                            key={d}
+                            onClick={() => setAdSetForm({ ...adSetForm, devices: d })}
+                            className={`rounded-md border px-3 py-1.5 text-[13px] ${
+                              adSetForm.devices === d
+                                ? "border-[var(--meta-blue)] bg-[#e7f3ff] text-[var(--meta-blue)]"
+                                : "border-[var(--meta-border)]"
+                            }`}
+                          >
+                            {DEVICE_LABELS[d]}
+                          </button>
+                        ))}
+                      </div>
+                    </Field>
+                    <Field label="Placements">
+                      <div className="flex flex-wrap gap-3">
+                        {PLACEMENT_TYPES.map((p) => (
+                          <label key={p} className="flex items-center gap-1.5 text-[13px]">
+                            <input
+                              type="checkbox"
+                              checked={adSetForm.placementTypes.includes(p)}
+                              onChange={() =>
+                                setAdSetForm({
+                                  ...adSetForm,
+                                  placementTypes: adSetForm.placementTypes.includes(p)
+                                    ? adSetForm.placementTypes.filter((x) => x !== p)
+                                    : [...adSetForm.placementTypes, p],
+                                })
+                              }
+                            />
+                            {p}
+                          </label>
+                        ))}
+                      </div>
+                    </Field>
+                  </div>
+                )}
+              </div>
             </>
           )}
 

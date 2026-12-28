@@ -49,6 +49,18 @@ export function App() {
   const [createOpen, setCreateOpen] = useState(false);
   const [insightsTarget, setInsightsTarget] = useState<{ level: EntityLevel; id: string } | null>(null);
   const [editTarget, setEditTarget] = useState<{ level: EntityLevel; id: string } | null>(null);
+  // Set when drilling into a campaign's ad sets or an ad set's ads by
+  // clicking its name — scopes the table to just that parent's children,
+  // the way Ads Manager's "Ad sets for 1 campaign" selection filter does.
+  const [drillFilter, setDrillFilter] = useState<{ parentLevel: EntityLevel; parentId: string; parentName: string } | null>(
+    null
+  );
+
+  function changeLevel(l: EntityLevel) {
+    setLevel(l);
+    setSelected(new Set());
+    setDrillFilter(null);
+  }
 
   const allRows = useMemo(
     () => buildRows(ctx, level, dateRange.start, dateRange.end, simDate),
@@ -57,13 +69,20 @@ export function App() {
 
   const rows = useMemo(() => {
     let r = allRows;
+    if (drillFilter) {
+      if (drillFilter.parentLevel === "campaigns" && level === "adsets") {
+        r = r.filter((row) => row.campaignId === drillFilter.parentId);
+      } else if (drillFilter.parentLevel === "adsets" && level === "ads") {
+        r = r.filter((row) => row.parentId === drillFilter.parentId);
+      }
+    }
     if (statusFilter !== "ALL") r = r.filter((row) => row.status === statusFilter);
     if (searchText.trim()) {
       const q = searchText.trim().toLowerCase();
       r = r.filter((row) => row.name.toLowerCase().includes(q));
     }
     return r;
-  }, [allRows, statusFilter, searchText]);
+  }, [allRows, drillFilter, level, statusFilter, searchText]);
 
   const counts: Record<EntityLevel, number> = {
     campaigns: campaigns.length,
@@ -115,15 +134,26 @@ export function App() {
           />
           <LevelTabsRow
             level={level}
-            setLevel={(l) => {
-              setLevel(l);
-              setSelected(new Set());
-            }}
+            setLevel={changeLevel}
             counts={counts}
             dateRangeLabel={dateRangeLabel}
             setDateRangeLabel={setDateRangeLabel}
             simDate={simDate}
           />
+          {drillFilter && (
+            <div className="flex items-center gap-2 border-b border-[var(--meta-border)] bg-[#e7f3ff] px-4 py-1.5 text-[12px] text-[#1c1e21]">
+              <span>
+                Showing {level === "adsets" ? "ad sets" : "ads"} for{" "}
+                <strong>{drillFilter.parentName}</strong>
+              </span>
+              <button
+                onClick={() => setDrillFilter(null)}
+                className="font-medium text-[var(--meta-blue)] hover:underline"
+              >
+                Clear ✕
+              </button>
+            </div>
+          )}
           <ActionToolbarRow
             selectedCount={selected.size}
             onCreate={() => setCreateOpen(true)}
@@ -163,6 +193,18 @@ export function App() {
               setSelected={setSelected}
               onToggleStatus={handleToggleStatus}
               onOpenInsights={(row) => setInsightsTarget({ level, id: row.id })}
+              onNameClick={(row) => {
+                if (level === "ads") {
+                  // Ads are the leaf level — there's nothing to drill into,
+                  // so clicking the name opens performance charts instead.
+                  setInsightsTarget({ level, id: row.id });
+                  return;
+                }
+                const nextLevel: EntityLevel = level === "campaigns" ? "adsets" : "ads";
+                setDrillFilter({ parentLevel: level, parentId: row.id, parentName: row.name });
+                setSelected(new Set());
+                setLevel(nextLevel);
+              }}
               onEdit={(row) => setEditTarget({ level, id: row.id })}
               onDuplicate={(row) => {
                 if (level === "campaigns") duplicateCampaign(row.id);
