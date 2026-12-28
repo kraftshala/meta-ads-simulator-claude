@@ -4,7 +4,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { todayISO, addDays } from "./date";
 import { uid } from "./id";
-import { createSeedData } from "./seed";
 import {
   Ad,
   AdSet,
@@ -94,9 +93,9 @@ interface AdsState {
 }
 
 function buildInitialState(): Pick<AdsState, "simDate" | "campaigns" | "adSets" | "ads" | "reportLog"> {
-  const simDate = todayISO();
-  const { campaigns, adSets, ads } = createSeedData(simDate);
-  return { simDate, campaigns, adSets, ads, reportLog: [] };
+  // Students start from a brand-new, empty ad account — just like a real
+  // one would look the first time you open Ads Manager.
+  return { simDate: todayISO(), campaigns: [], adSets: [], ads: [], reportLog: [] };
 }
 
 export const useAdsStore = create<AdsState>()(
@@ -321,12 +320,14 @@ export const useAdsStore = create<AdsState>()(
     }),
     {
       name: "meta-ads-simulator-store",
-      version: 2,
+      version: 3,
       // v2 added scheduling, bid amounts, Advantage+ audience, and ad
-      // identity/destination fields — older persisted saves don't have
-      // them, so reseed rather than risk crashing on missing fields.
+      // identity/destination fields. v3 switched the starting account from
+      // pre-seeded demo campaigns to a blank account. Older persisted saves
+      // don't match either shape, so start fresh rather than risk crashing
+      // or showing stale demo data.
       migrate: (persisted, version) =>
-        (version < 2 ? buildInitialState() : persisted) as AdsState,
+        (version < 3 ? buildInitialState() : persisted) as AdsState,
     }
   )
 );

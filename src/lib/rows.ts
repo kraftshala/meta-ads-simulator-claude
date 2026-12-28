@@ -118,14 +118,22 @@ export function buildAdSetRow(
 ): RowData {
   const { total } = statsForRange(ctx, "adset", adSet.id, start, end);
   const meta = OBJECTIVE_META[campaign.objective];
-  const state = deliveryStateFor(adSet.status, adSet.createdAt, adSet.endDate, today);
+  let delivery: { state: DeliveryState; label: string };
+  if (adSet.status === "ACTIVE" && campaign.status !== "ACTIVE") {
+    // Pausing a campaign doesn't change its ad sets' own toggle — Meta
+    // surfaces this as "Campaign off" so it's clear which level caused it.
+    delivery = { state: "off", label: "Campaign off" };
+  } else {
+    const state = deliveryStateFor(adSet.status, adSet.createdAt, adSet.endDate, today);
+    delivery = { state, label: deliveryLabel(state) };
+  }
   return {
     id: adSet.id,
     level: "adsets",
     name: adSet.name,
     status: adSet.status,
     objective: campaign.objective,
-    delivery: { state, label: deliveryLabel(state) },
+    delivery,
     bidStrategy: BID_LABELS[adSet.bidStrategy],
     budgetLabel: campaign.advantageBudget
       ? "Using campaign budget"
@@ -159,14 +167,22 @@ export function buildAdRow(
 ): RowData {
   const { total } = statsForRange(ctx, "ad", ad.id, start, end);
   const meta = OBJECTIVE_META[campaign.objective];
-  const state = deliveryStateFor(ad.status, ad.createdAt, null, today);
+  let delivery: { state: DeliveryState; label: string };
+  if (ad.status === "ACTIVE" && adSet.status !== "ACTIVE") {
+    delivery = { state: "off", label: "Ad set off" };
+  } else if (ad.status === "ACTIVE" && campaign.status !== "ACTIVE") {
+    delivery = { state: "off", label: "Campaign off" };
+  } else {
+    const state = deliveryStateFor(ad.status, ad.createdAt, null, today);
+    delivery = { state, label: deliveryLabel(state) };
+  }
   return {
     id: ad.id,
     level: "ads",
     name: ad.name,
     status: ad.status,
     objective: campaign.objective,
-    delivery: { state, label: deliveryLabel(state) },
+    delivery,
     bidStrategy: BID_LABELS[adSet.bidStrategy],
     budgetLabel: "—",
     spend: total.spend,

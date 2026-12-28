@@ -7,6 +7,7 @@ import { SimulatorBar } from "./SimulatorBar";
 import { SubNav } from "./manager/SubNav";
 import { LevelTabsRow, ActionToolbarRow, StatusFilter } from "./manager/Toolbar";
 import { DataTable } from "./manager/DataTable";
+import { EmptyState } from "./manager/EmptyState";
 import { CreateCampaignModal } from "./create/CreateCampaignModal";
 import { InsightsPanel } from "./insights/InsightsPanel";
 import { EditDrawer } from "./edit/EditDrawer";
@@ -151,22 +152,26 @@ export function App() {
               )
             }
           />
-          <DataTable
-            rows={rows}
-            columns={columns}
-            level={level}
-            selected={selected}
-            setSelected={setSelected}
-            onToggleStatus={handleToggleStatus}
-            onOpenInsights={(row) => setInsightsTarget({ level, id: row.id })}
-            onEdit={(row) => setEditTarget({ level, id: row.id })}
-            onDuplicate={(row) => {
-              if (level === "campaigns") duplicateCampaign(row.id);
-            }}
-            breakdown={breakdown}
-            ctx={ctx}
-            dateRange={dateRange}
-          />
+          {campaigns.length === 0 ? (
+            <EmptyState onCreate={() => setCreateOpen(true)} />
+          ) : (
+            <DataTable
+              rows={rows}
+              columns={columns}
+              level={level}
+              selected={selected}
+              setSelected={setSelected}
+              onToggleStatus={handleToggleStatus}
+              onOpenInsights={(row) => setInsightsTarget({ level, id: row.id })}
+              onEdit={(row) => setEditTarget({ level, id: row.id })}
+              onDuplicate={(row) => {
+                if (level === "campaigns") duplicateCampaign(row.id);
+              }}
+              breakdown={breakdown}
+              ctx={ctx}
+              dateRange={dateRange}
+            />
+          )}
         </div>
       </div>
 
