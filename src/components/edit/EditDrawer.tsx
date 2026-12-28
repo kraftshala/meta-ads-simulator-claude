@@ -6,14 +6,16 @@ import { useAdsStore } from "@/lib/store";
 import { EntityLevel, CallToAction, CTA_LABELS, DestinationType } from "@/lib/types";
 import {
   CONVERSION_LOCATIONS,
-  PERFORMANCE_GOALS,
-  defaultPerformanceGoal,
+  PERFORMANCE_GOAL_GROUPS,
+  PERFORMANCE_GOAL_DESCRIPTIONS,
   DESTINATION_LABELS,
   SPECIAL_AD_CATEGORY_LABELS,
   SpecialAdCategory,
   PLACEMENT_TYPES,
   DEVICE_OPTIONS,
   DEVICE_LABELS,
+  APP_STORE_OPTIONS,
+  APP_STORE_LABELS,
 } from "@/lib/goals";
 import { AdPreviewCard } from "../create/AdPreviewCard";
 
@@ -104,6 +106,8 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
           platforms: adSet.platforms,
           devices: adSet.devices,
           placementTypes: adSet.placementTypes,
+          appStore: adSet.appStore,
+          appName: adSet.appName,
         }
       : null
   );
@@ -162,6 +166,8 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
         platforms: adSetForm.platforms,
         devices: adSetForm.devices,
         placementTypes: adSetForm.placementTypes,
+        appStore: adSetForm.appStore,
+        appName: adSetForm.appName,
       });
       log(`Edited ad set "${adSetForm.name}".`);
     }
@@ -189,8 +195,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
   }
 
   const conversionLocations = adSetCampaign ? CONVERSION_LOCATIONS[adSetCampaign.objective] : [];
-  const performanceGoals =
-    adSetCampaign && adSetForm ? PERFORMANCE_GOALS[adSetCampaign.objective][adSetForm.conversionLocation] ?? [] : [];
+  const performanceGoalGroups = adSetCampaign ? PERFORMANCE_GOAL_GROUPS[adSetCampaign.objective] : [];
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30">
@@ -271,21 +276,38 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   onChange={(e) => setAdSetForm({ ...adSetForm, locations: e.target.value })}
                 />
               </Field>
+              {adSetCampaign?.objective === "APP_PROMOTION" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Mobile app store">
+                    <select
+                      className={inputCls}
+                      value={adSetForm.appStore ?? "GOOGLE_PLAY"}
+                      onChange={(e) =>
+                        setAdSetForm({ ...adSetForm, appStore: e.target.value as "GOOGLE_PLAY" | "APP_STORE" })
+                      }
+                    >
+                      {APP_STORE_OPTIONS.map((o) => (
+                        <option key={o} value={o}>
+                          {APP_STORE_LABELS[o]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="App name">
+                    <input
+                      className={inputCls}
+                      value={adSetForm.appName}
+                      onChange={(e) => setAdSetForm({ ...adSetForm, appName: e.target.value })}
+                    />
+                  </Field>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Conversion location">
                   <select
                     className={inputCls}
                     value={adSetForm.conversionLocation}
-                    onChange={(e) => {
-                      const loc = e.target.value;
-                      setAdSetForm({
-                        ...adSetForm,
-                        conversionLocation: loc,
-                        performanceGoal: adSetCampaign
-                          ? defaultPerformanceGoal(adSetCampaign.objective, loc)
-                          : adSetForm.performanceGoal,
-                      });
-                    }}
+                    onChange={(e) => setAdSetForm({ ...adSetForm, conversionLocation: e.target.value })}
                   >
                     {conversionLocations.map((loc) => (
                       <option key={loc} value={loc}>
@@ -294,16 +316,20 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                     ))}
                   </select>
                 </Field>
-                <Field label="Performance goal">
+                <Field label="Performance goal" hint={PERFORMANCE_GOAL_DESCRIPTIONS[adSetForm.performanceGoal]}>
                   <select
                     className={inputCls}
                     value={adSetForm.performanceGoal}
                     onChange={(e) => setAdSetForm({ ...adSetForm, performanceGoal: e.target.value })}
                   >
-                    {performanceGoals.map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
+                    {performanceGoalGroups.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.goals.map((g) => (
+                          <option key={g} value={g}>
+                            {g}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </Field>

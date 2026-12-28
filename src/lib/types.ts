@@ -87,6 +87,8 @@ export interface AdSet {
   platforms: Platforms;
   devices: "ALL" | "MOBILE" | "DESKTOP";
   placementTypes: string[];
+  appStore: "GOOGLE_PLAY" | "APP_STORE" | null; // set when the campaign objective is App promotion
+  appName: string;
   adIds: string[];
 }
 

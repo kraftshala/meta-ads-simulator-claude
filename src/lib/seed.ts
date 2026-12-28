@@ -67,6 +67,8 @@ export function createSeedData(now: string): SeedResult {
       placementType?: AdSet["placementType"];
       bidStrategy?: AdSet["bidStrategy"];
       platforms?: AdSet["platforms"];
+      appStore?: AdSet["appStore"];
+      appName?: string;
     }
   ): AdSet {
     const createdAt = addDays(now, -opts.createdAgo);
@@ -79,7 +81,7 @@ export function createSeedData(now: string): SeedResult {
       statusHistory: [{ date: createdAt, status: "ACTIVE" }],
       createdAt,
       endDate: null,
-      performanceGoal: defaultPerformanceGoal(campaign.objective, conversionLocation),
+      performanceGoal: defaultPerformanceGoal(campaign.objective),
       conversionLocation,
       budgetType: "DAILY",
       budget: opts.budget ?? 25,
@@ -101,6 +103,8 @@ export function createSeedData(now: string): SeedResult {
       platforms: opts.platforms ?? platforms(true, true, true, true),
       devices: "ALL",
       placementTypes: ["Feeds", "Stories", "Reels", "In-stream ads", "Search results"],
+      appStore: opts.appStore ?? null,
+      appName: opts.appName ?? "",
       adIds: [],
     };
     adSets.push(as);
@@ -306,6 +310,8 @@ export function createSeedData(now: string): SeedResult {
   const appAs = makeAdSet(app, {
     name: "Advantage+ Placements – Android & iOS",
     createdAgo: 5,
+    appStore: "GOOGLE_PLAY",
+    appName: "Puzzle Quest",
   });
   makeAd(appAs, {
     name: "Video – Gameplay Trailer",

@@ -6,7 +6,8 @@ import { useAdsStore, NewCampaignDraft } from "@/lib/store";
 import { defaultDraft } from "@/lib/draft";
 import {
   CONVERSION_LOCATIONS,
-  PERFORMANCE_GOALS,
+  PERFORMANCE_GOAL_GROUPS,
+  PERFORMANCE_GOAL_DESCRIPTIONS,
   defaultConversionLocation,
   defaultPerformanceGoal,
   SPECIAL_AD_CATEGORY_LABELS,
@@ -15,6 +16,8 @@ import {
   DEVICE_OPTIONS,
   DEVICE_LABELS,
   DESTINATION_LABELS,
+  APP_STORE_OPTIONS,
+  APP_STORE_LABELS,
 } from "@/lib/goals";
 import { CallToAction, CTA_LABELS, DestinationType, OBJECTIVE_META, Objective } from "@/lib/types";
 import { AdPreviewCard } from "./AdPreviewCard";
@@ -131,7 +134,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
     patch({
       objective: o,
       conversionLocation,
-      performanceGoal: defaultPerformanceGoal(o, conversionLocation),
+      performanceGoal: defaultPerformanceGoal(o),
       campaignName: draft.campaignName || `${meta.label} Campaign`,
       adSetName: draft.adSetName || `${meta.label} – Ad Set 1`,
       adName: draft.adName || `${meta.label} – Ad 1`,
@@ -270,7 +273,7 @@ function SetupStep({
 }) {
   const meta = OBJECTIVE_META[draft.objective];
   const conversionLocations = CONVERSION_LOCATIONS[draft.objective];
-  const performanceGoals = PERFORMANCE_GOALS[draft.objective][draft.conversionLocation] ?? [];
+  const performanceGoalGroups = PERFORMANCE_GOAL_GROUPS[draft.objective];
   const hasSpecialCategory = draft.specialAdCategories.length > 0;
 
   function toggleSpecialCategory(cat: SpecialAdCategory) {
@@ -372,33 +375,65 @@ function SetupStep({
             />
           </Field>
 
+          {draft.objective === "APP_PROMOTION" && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Mobile app store">
+                <select
+                  className={inputCls}
+                  value={draft.appStore ?? "GOOGLE_PLAY"}
+                  onChange={(e) => patch({ appStore: e.target.value as "GOOGLE_PLAY" | "APP_STORE" })}
+                >
+                  {APP_STORE_OPTIONS.map((o) => (
+                    <option key={o} value={o}>
+                      {APP_STORE_LABELS[o]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="App name">
+                <input
+                  className={inputCls}
+                  placeholder="Enter app name, app ID or app store URL"
+                  value={draft.appName}
+                  onChange={(e) => patch({ appName: e.target.value })}
+                />
+              </Field>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Conversion location">
-              <select
-                className={inputCls}
-                value={draft.conversionLocation}
-                onChange={(e) => {
-                  const loc = e.target.value;
-                  patch({ conversionLocation: loc, performanceGoal: defaultPerformanceGoal(draft.objective, loc) });
-                }}
-              >
-                {conversionLocations.map((loc) => (
-                  <option key={loc} value={loc}>
-                    {loc}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Performance goal">
+            {draft.objective !== "APP_PROMOTION" && (
+              <Field label="Conversion location" hint="Choose where you want to drive results.">
+                <select
+                  className={inputCls}
+                  value={draft.conversionLocation}
+                  onChange={(e) => patch({ conversionLocation: e.target.value })}
+                >
+                  {conversionLocations.map((loc) => (
+                    <option key={loc} value={loc}>
+                      {loc}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            <Field
+              label="Performance goal"
+              hint={PERFORMANCE_GOAL_DESCRIPTIONS[draft.performanceGoal]}
+            >
               <select
                 className={inputCls}
                 value={draft.performanceGoal}
                 onChange={(e) => patch({ performanceGoal: e.target.value })}
               >
-                {performanceGoals.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
+                {performanceGoalGroups.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.goals.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </Field>

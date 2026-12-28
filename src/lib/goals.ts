@@ -1,63 +1,162 @@
 import { DestinationType, Objective } from "./types";
 
-/** Conversion location options offered per objective, matching Ads Manager's own grouping. */
+/**
+ * Conversion location options per objective, verified against the real Ads
+ * Manager create-campaign flow (one draft campaign per objective). The first
+ * entry in each list is the one Meta pre-selects by default.
+ */
 export const CONVERSION_LOCATIONS: Record<Objective, string[]> = {
   AWARENESS: ["On your ad"],
-  TRAFFIC: ["Website", "App", "Messaging apps", "Calls"],
-  ENGAGEMENT: ["On your post", "Website", "Messaging apps", "Calls"],
-  LEADS: ["Instant Forms", "Website", "Messaging apps", "Calls"],
+  TRAFFIC: [
+    "Website",
+    "Instagram live video",
+    "App",
+    "Message destinations",
+    "Instagram or Facebook",
+    "Calls",
+    "Website and calls",
+  ],
+  ENGAGEMENT: [
+    "On your ad",
+    "Message destinations",
+    "Instagram live video",
+    "Website",
+    "App",
+    "Calls",
+    "Instagram or Facebook",
+  ],
+  LEADS: [
+    "Website and instant forms",
+    "Website and calls",
+    "Instant forms and Messenger",
+    "Instant forms",
+    "Website",
+    "Instagram live video",
+    "Message destinations",
+    "Calls",
+    "App",
+  ],
   APP_PROMOTION: ["App"],
-  SALES: ["Website", "App", "Website and app"],
+  SALES: [
+    "Website",
+    "Website and app",
+    "Website and in-store",
+    "Website, app and in-store",
+    "Website and calls",
+    "App",
+    "Instagram live video",
+    "Message destinations",
+    "Calls",
+  ],
 };
 
-/** Performance goal options, keyed by objective then conversion location. */
-export const PERFORMANCE_GOALS: Record<Objective, Record<string, string[]>> = {
-  AWARENESS: {
-    "On your ad": ["Maximize reach of ads", "Maximize ad recall lift", "Maximize impressions of ads"],
-  },
-  TRAFFIC: {
-    Website: [
-      "Maximize number of landing page views",
-      "Maximize number of link clicks",
-      "Maximize number of daily unique reach",
-    ],
-    App: ["Maximize number of link clicks"],
-    "Messaging apps": ["Maximize number of conversations"],
-    Calls: ["Maximize number of calls"],
-  },
-  ENGAGEMENT: {
-    "On your post": [
-      "Maximize number of post engagements",
-      "Maximize number of video plays",
-      "Maximize number of page likes",
-    ],
-    Website: ["Maximize number of conversions"],
-    "Messaging apps": ["Maximize number of conversations"],
-    Calls: ["Maximize number of calls"],
-  },
-  LEADS: {
-    "Instant Forms": ["Maximize number of leads", "Maximize conversion value of leads"],
-    Website: ["Maximize number of conversions"],
-    "Messaging apps": ["Maximize number of conversations"],
-    Calls: ["Maximize number of calls"],
-  },
-  APP_PROMOTION: {
-    App: ["Maximize number of app installs", "Maximize number of app events", "Maximize value of app events"],
-  },
-  SALES: {
-    Website: ["Maximize number of conversions", "Maximize conversion value", "Highest volume"],
-    App: ["Maximize number of app events", "Maximize value of app events"],
-    "Website and app": ["Maximize number of conversions"],
-  },
+export interface PerformanceGoalGroup {
+  label: string;
+  goals: string[];
+}
+
+/**
+ * Performance goal options per objective, grouped exactly as Meta groups
+ * them in its own dropdown (e.g. Awareness really does show 5: 3 "Awareness
+ * goals" + 2 "Video view goals"). Captured directly from the ad-set step of
+ * the real Create Campaign flow for each objective's default conversion
+ * location — Meta varies the exact list slightly by conversion location,
+ * which this simplifies to one accurate list per objective.
+ */
+export const PERFORMANCE_GOAL_GROUPS: Record<Objective, PerformanceGoalGroup[]> = {
+  AWARENESS: [
+    {
+      label: "Awareness goals",
+      goals: ["Maximize reach of ads", "Maximize number of impressions", "Maximize ad recall lift"],
+    },
+    {
+      label: "Video view goals",
+      goals: ["Maximize ThruPlay views", "Maximize 2-second continuous video plays"],
+    },
+  ],
+  TRAFFIC: [
+    {
+      label: "Traffic goals",
+      goals: ["Maximize number of landing page views", "Maximize number of link clicks"],
+    },
+    {
+      label: "Other goals",
+      goals: ["Maximize daily unique reach", "Maximize number of impressions"],
+    },
+  ],
+  ENGAGEMENT: [
+    {
+      label: "Engagement goals",
+      goals: ["Maximize interactions", "Maximize ThruPlay views", "Maximize 2-second continuous video plays"],
+    },
+    {
+      label: "Other goals",
+      goals: ["Maximize number of event responses", "Maximize number of reminders set"],
+    },
+  ],
+  LEADS: [
+    {
+      label: "Lead goals",
+      goals: ["Maximize number of leads", "Maximize number of qualified leads"],
+    },
+  ],
+  APP_PROMOTION: [
+    {
+      label: "App goals",
+      goals: ["Maximize number of app installs", "Maximize number of app events", "Maximize value of app events"],
+    },
+  ],
+  SALES: [
+    {
+      label: "Conversion goals",
+      goals: ["Maximize number of conversions", "Maximize value of conversions"],
+    },
+    {
+      label: "Other goals",
+      goals: [
+        "Maximize number of landing page views",
+        "Maximize number of link clicks",
+        "Maximize daily unique reach",
+        "Maximize number of impressions",
+      ],
+    },
+  ],
 };
+
+/** Helper text shown under the Performance goal dropdown, matching Meta's own copy. */
+export const PERFORMANCE_GOAL_DESCRIPTIONS: Record<string, string> = {
+  "Maximize reach of ads": "Reach as many people as possible.",
+  "Maximize number of impressions": "Reach people as many times as possible.",
+  "Maximize ad recall lift": "Reach people who are likely to remember seeing them.",
+  "Maximize ThruPlay views":
+    "We'll try to show your video ads to people who will watch the entire video when it's shorter than 15 seconds. For longer videos, we'll try to show it to people who are likely to watch at least 15 seconds.",
+  "Maximize 2-second continuous video plays":
+    "We'll try to show your video ads to people who are likely to watch 2 continuous seconds or more.",
+  "Maximize number of landing page views": "Reach the people most likely to click your ad and go to your website or app.",
+  "Maximize number of link clicks": "Reach the people most likely to click on them.",
+  "Maximize daily unique reach": "Reach people up to once per day.",
+  "Maximize interactions": "Reach the people most likely to like and react, comment, or share your post.",
+  "Maximize number of event responses": "Reach the people most likely to respond to your event.",
+  "Maximize number of reminders set": "Reach the people most likely to set a reminder for your ad.",
+  "Maximize number of leads": "Reach the people most likely to share their contact information with you.",
+  "Maximize number of qualified leads": "Reach the people most likely to convert after sharing their contact information with you.",
+  "Maximize number of app installs": "Get as many people as possible to install your app.",
+  "Maximize number of app events": "Reach the people most likely to take a specific action in your app.",
+  "Maximize value of app events": "Reach the people most likely to generate higher in-app value for your business.",
+  "Maximize number of conversions": "We'll try to show ads to the people most likely to take a specific action on your website.",
+  "Maximize value of conversions": "We'll try to show ads to the people most likely to generate higher value for your business.",
+};
+
+export function flattenGoals(objective: Objective): string[] {
+  return PERFORMANCE_GOAL_GROUPS[objective].flatMap((g) => g.goals);
+}
 
 export function defaultConversionLocation(objective: Objective): string {
   return CONVERSION_LOCATIONS[objective][0];
 }
 
-export function defaultPerformanceGoal(objective: Objective, conversionLocation: string): string {
-  const goals = PERFORMANCE_GOALS[objective][conversionLocation] ?? PERFORMANCE_GOALS[objective][defaultConversionLocation(objective)];
-  return goals[0];
+export function defaultPerformanceGoal(objective: Objective): string {
+  return flattenGoals(objective)[0];
 }
 
 export type SpecialAdCategory = "HOUSING" | "EMPLOYMENT" | "CREDIT" | "SOCIAL_ISSUES";
@@ -87,4 +186,12 @@ export const DESTINATION_LABELS: Record<DestinationType, string> = {
   APP: "App",
   CALL: "Phone number",
   MESSENGER: "Messenger",
+};
+
+export const APP_STORE_OPTIONS = ["GOOGLE_PLAY", "APP_STORE"] as const;
+export type AppStoreOption = (typeof APP_STORE_OPTIONS)[number];
+
+export const APP_STORE_LABELS: Record<AppStoreOption, string> = {
+  GOOGLE_PLAY: "Google Play Store",
+  APP_STORE: "Apple App Store",
 };

@@ -16,7 +16,7 @@ export function defaultDraft(objective: Objective = "SALES", today: string): New
 
     adSetName: "",
     conversionLocation,
-    performanceGoal: defaultPerformanceGoal(objective, conversionLocation),
+    performanceGoal: defaultPerformanceGoal(objective),
     startDate: today,
     runContinuously: true,
     endDate: null,
@@ -34,6 +34,8 @@ export function defaultDraft(objective: Objective = "SALES", today: string): New
     platforms: { facebook: true, instagram: true, messenger: true, audienceNetwork: true },
     devices: "ALL",
     placementTypes: ["Feeds", "Stories", "Reels", "In-stream ads", "Search results"],
+    appStore: "GOOGLE_PLAY",
+    appName: "",
     adSetBudget: 25,
 
     adName: "",

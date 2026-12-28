@@ -43,6 +43,8 @@ export interface NewCampaignDraft {
   platforms: { facebook: boolean; instagram: boolean; messenger: boolean; audienceNetwork: boolean };
   devices: "ALL" | "MOBILE" | "DESKTOP";
   placementTypes: string[];
+  appStore: "GOOGLE_PLAY" | "APP_STORE" | null;
+  appName: string;
   adSetBudget: number;
 
   adName: string;
@@ -272,6 +274,8 @@ export const useAdsStore = create<AdsState>()(
           platforms: draft.platforms,
           devices: draft.devices,
           placementTypes: draft.placementTypes,
+          appStore: draft.objective === "APP_PROMOTION" ? draft.appStore : null,
+          appName: draft.objective === "APP_PROMOTION" ? draft.appName : "",
           adIds: [adId],
         };
 
