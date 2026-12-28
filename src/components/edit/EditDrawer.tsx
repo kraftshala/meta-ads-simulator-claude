@@ -3,18 +3,51 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useAdsStore } from "@/lib/store";
-import { EntityLevel, CallToAction, CTA_LABELS } from "@/lib/types";
+import { EntityLevel, CallToAction, CTA_LABELS, DestinationType } from "@/lib/types";
+import {
+  CONVERSION_LOCATIONS,
+  PERFORMANCE_GOALS,
+  defaultPerformanceGoal,
+  DESTINATION_LABELS,
+} from "@/lib/goals";
 import { AdPreviewCard } from "../create/AdPreviewCard";
 
 const inputCls =
   "w-full rounded-md border border-[var(--meta-border)] px-3 py-2 text-[13px] outline-none focus:border-[var(--meta-blue)]";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
     <label className="block">
       <div className="mb-1 text-[13px] font-medium text-[#1c1e21]">{label}</div>
       {children}
+      {hint && <div className="mt-1 text-[12px] text-[var(--meta-grey)]">{hint}</div>}
     </label>
+  );
+}
+
+function ToggleRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-md border border-[var(--meta-border)] px-3 py-2">
+      <span className="text-[13px]">{label}</span>
+      <button
+        onClick={() => onChange(!checked)}
+        className={`relative h-5 w-9 rounded-full transition-colors ${checked ? "bg-[var(--meta-blue)]" : "bg-gray-300"}`}
+      >
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
+            checked ? "translate-x-4" : "translate-x-0.5"
+          }`}
+        />
+      </button>
+    </div>
   );
 }
 
@@ -30,6 +63,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
   const campaign = level === "campaigns" ? campaigns.find((c) => c.id === id) : undefined;
   const adSet = level === "adsets" ? adSets.find((a) => a.id === id) : undefined;
   const ad = level === "ads" ? ads.find((a) => a.id === id) : undefined;
+  const adSetCampaign = adSet ? campaigns.find((c) => c.id === adSet.campaignId) : undefined;
 
   const [campaignForm, setCampaignForm] = useState(() =>
     campaign ? { name: campaign.name, budget: campaign.budget, advantageBudget: campaign.advantageBudget } : null
@@ -39,10 +73,20 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
       ? {
           name: adSet.name,
           budget: adSet.budget,
+          conversionLocation: adSet.conversionLocation,
+          performanceGoal: adSet.performanceGoal,
+          startDate: adSet.startDate,
+          endDate: adSet.endDate,
+          runContinuously: adSet.runContinuously,
+          bidStrategy: adSet.bidStrategy,
+          bidAmount: adSet.bidAmount,
+          advantageAudience: adSet.advantageAudience,
           ageMin: adSet.audience.ageMin,
           ageMax: adSet.audience.ageMax,
           genders: adSet.audience.genders,
+          languages: adSet.audience.languages.join(", "),
           interests: adSet.audience.interests.join(", "),
+          excludedInterests: adSet.audience.excludedInterests.join(", "),
         }
       : null
   );
@@ -51,11 +95,14 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
       ? {
           name: ad.name,
           pageName: ad.pageName,
+          instagramAccount: ad.instagramAccount,
           primaryText: ad.creative.primaryText,
           headline: ad.creative.headline,
           description: ad.creative.description,
           cta: ad.creative.cta,
+          destinationType: ad.creative.destinationType,
           destinationUrl: ad.creative.destinationUrl,
+          displayLink: ad.creative.displayLink,
           mediaColor: ad.creative.mediaColor,
           mediaLabel: ad.creative.mediaLabel,
         }
@@ -75,12 +122,22 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
       updateAdSet(adSet.id, {
         name: adSetForm.name,
         budget: adSetForm.budget,
+        conversionLocation: adSetForm.conversionLocation,
+        performanceGoal: adSetForm.performanceGoal,
+        startDate: adSetForm.startDate,
+        endDate: adSetForm.runContinuously ? null : adSetForm.endDate,
+        runContinuously: adSetForm.runContinuously,
+        bidStrategy: adSetForm.bidStrategy,
+        bidAmount: adSetForm.bidStrategy === "LOWEST_COST" ? null : adSetForm.bidAmount,
+        advantageAudience: adSetForm.advantageAudience,
         audience: {
           ...adSet.audience,
           ageMin: adSetForm.ageMin,
           ageMax: adSetForm.ageMax,
           genders: adSetForm.genders,
+          languages: adSetForm.languages.split(",").map((s) => s.trim()).filter(Boolean),
           interests: adSetForm.interests.split(",").map((s) => s.trim()).filter(Boolean),
+          excludedInterests: adSetForm.excludedInterests.split(",").map((s) => s.trim()).filter(Boolean),
         },
       });
       log(`Edited ad set "${adSetForm.name}".`);
@@ -89,13 +146,16 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
       updateAd(ad.id, {
         name: adForm.name,
         pageName: adForm.pageName,
+        instagramAccount: adForm.instagramAccount,
         creative: {
           ...ad.creative,
           primaryText: adForm.primaryText,
           headline: adForm.headline,
           description: adForm.description,
           cta: adForm.cta,
+          destinationType: adForm.destinationType,
           destinationUrl: adForm.destinationUrl,
+          displayLink: adForm.displayLink,
           mediaColor: adForm.mediaColor,
           mediaLabel: adForm.mediaLabel,
         },
@@ -104,6 +164,10 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
     }
     onClose();
   }
+
+  const conversionLocations = adSetCampaign ? CONVERSION_LOCATIONS[adSetCampaign.objective] : [];
+  const performanceGoals =
+    adSetCampaign && adSetForm ? PERFORMANCE_GOALS[adSetCampaign.objective][adSetForm.conversionLocation] ?? [] : [];
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30">
@@ -126,21 +190,11 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   onChange={(e) => setCampaignForm({ ...campaignForm, name: e.target.value })}
                 />
               </Field>
-              <div className="flex items-center justify-between rounded-md border border-[var(--meta-border)] px-3 py-2">
-                <span className="text-[13px]">Advantage+ campaign budget</span>
-                <button
-                  onClick={() => setCampaignForm({ ...campaignForm, advantageBudget: !campaignForm.advantageBudget })}
-                  className={`relative h-5 w-9 rounded-full transition-colors ${
-                    campaignForm.advantageBudget ? "bg-[var(--meta-blue)]" : "bg-gray-300"
-                  }`}
-                >
-                  <span
-                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                      campaignForm.advantageBudget ? "translate-x-4" : "translate-x-0.5"
-                    }`}
-                  />
-                </button>
-              </div>
+              <ToggleRow
+                label="Advantage+ campaign budget"
+                checked={campaignForm.advantageBudget}
+                onChange={(v) => setCampaignForm({ ...campaignForm, advantageBudget: v })}
+              />
               {campaignForm.advantageBudget && (
                 <Field label="Daily budget">
                   <div className="relative">
@@ -166,6 +220,43 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   onChange={(e) => setAdSetForm({ ...adSetForm, name: e.target.value })}
                 />
               </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Conversion location">
+                  <select
+                    className={inputCls}
+                    value={adSetForm.conversionLocation}
+                    onChange={(e) => {
+                      const loc = e.target.value;
+                      setAdSetForm({
+                        ...adSetForm,
+                        conversionLocation: loc,
+                        performanceGoal: adSetCampaign
+                          ? defaultPerformanceGoal(adSetCampaign.objective, loc)
+                          : adSetForm.performanceGoal,
+                      });
+                    }}
+                  >
+                    {conversionLocations.map((loc) => (
+                      <option key={loc} value={loc}>
+                        {loc}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Performance goal">
+                  <select
+                    className={inputCls}
+                    value={adSetForm.performanceGoal}
+                    onChange={(e) => setAdSetForm({ ...adSetForm, performanceGoal: e.target.value })}
+                  >
+                    {performanceGoals.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
               <Field label="Daily budget">
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-gray-500">$</span>
@@ -177,6 +268,67 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   />
                 </div>
               </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Start date">
+                  <input
+                    type="date"
+                    className={inputCls}
+                    value={adSetForm.startDate}
+                    onChange={(e) => setAdSetForm({ ...adSetForm, startDate: e.target.value })}
+                  />
+                </Field>
+                <Field label="End date">
+                  <input
+                    type="date"
+                    disabled={adSetForm.runContinuously}
+                    className={inputCls + " disabled:bg-gray-100 disabled:text-gray-400"}
+                    value={adSetForm.endDate ?? ""}
+                    onChange={(e) => setAdSetForm({ ...adSetForm, endDate: e.target.value || null })}
+                  />
+                </Field>
+              </div>
+              <ToggleRow
+                label="Run ads continuously"
+                checked={adSetForm.runContinuously}
+                onChange={(v) => setAdSetForm({ ...adSetForm, runContinuously: v })}
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Bid strategy">
+                  <select
+                    className={inputCls}
+                    value={adSetForm.bidStrategy}
+                    onChange={(e) =>
+                      setAdSetForm({
+                        ...adSetForm,
+                        bidStrategy: e.target.value as typeof adSetForm.bidStrategy,
+                        bidAmount: e.target.value === "LOWEST_COST" ? adSetForm.bidAmount : adSetForm.bidAmount ?? 10,
+                      })
+                    }
+                  >
+                    <option value="LOWEST_COST">Highest volume</option>
+                    <option value="COST_CAP">Cost per result goal</option>
+                    <option value="BID_CAP">Bid cap</option>
+                  </select>
+                </Field>
+                {adSetForm.bidStrategy !== "LOWEST_COST" && (
+                  <Field label="Bid amount">
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-gray-500">$</span>
+                      <input
+                        type="number"
+                        className={inputCls + " pl-6"}
+                        value={adSetForm.bidAmount ?? ""}
+                        onChange={(e) => setAdSetForm({ ...adSetForm, bidAmount: Number(e.target.value) })}
+                      />
+                    </div>
+                  </Field>
+                )}
+              </div>
+              <ToggleRow
+                label="Advantage+ audience"
+                checked={adSetForm.advantageAudience}
+                onChange={(v) => setAdSetForm({ ...adSetForm, advantageAudience: v })}
+              />
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Age min">
                   <input
@@ -212,11 +364,25 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   ))}
                 </div>
               </Field>
-              <Field label="Detailed targeting">
+              <Field label="Languages" hint="Comma-separated, optional">
+                <input
+                  className={inputCls}
+                  value={adSetForm.languages}
+                  onChange={(e) => setAdSetForm({ ...adSetForm, languages: e.target.value })}
+                />
+              </Field>
+              <Field label="Detailed targeting — include">
                 <input
                   className={inputCls}
                   value={adSetForm.interests}
                   onChange={(e) => setAdSetForm({ ...adSetForm, interests: e.target.value })}
+                />
+              </Field>
+              <Field label="Detailed targeting — exclude">
+                <input
+                  className={inputCls}
+                  value={adSetForm.excludedInterests}
+                  onChange={(e) => setAdSetForm({ ...adSetForm, excludedInterests: e.target.value })}
                 />
               </Field>
             </>
@@ -232,7 +398,7 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                     onChange={(e) => setAdForm({ ...adForm, name: e.target.value })}
                   />
                 </Field>
-                <Field label="Page name">
+                <Field label="Facebook Page">
                   <input
                     className={inputCls}
                     value={adForm.pageName}
@@ -240,6 +406,13 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                   />
                 </Field>
               </div>
+              <Field label="Instagram account" hint="Optional — leave blank to use the Facebook Page">
+                <input
+                  className={inputCls}
+                  value={adForm.instagramAccount}
+                  onChange={(e) => setAdForm({ ...adForm, instagramAccount: e.target.value })}
+                />
+              </Field>
               <Field label="Primary text">
                 <textarea
                   rows={3}
@@ -278,11 +451,33 @@ export function EditDrawer({ level, id, onClose }: { level: EntityLevel; id: str
                     ))}
                   </select>
                 </Field>
-                <Field label="Destination URL">
+                <Field label="Destination">
+                  <select
+                    className={inputCls}
+                    value={adForm.destinationType}
+                    onChange={(e) => setAdForm({ ...adForm, destinationType: e.target.value as DestinationType })}
+                  >
+                    {Object.entries(DESTINATION_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={adForm.destinationType === "CALL" ? "Phone number" : "Destination URL"}>
                   <input
                     className={inputCls}
                     value={adForm.destinationUrl}
                     onChange={(e) => setAdForm({ ...adForm, destinationUrl: e.target.value })}
+                  />
+                </Field>
+                <Field label="Display link">
+                  <input
+                    className={inputCls}
+                    value={adForm.displayLink}
+                    onChange={(e) => setAdForm({ ...adForm, displayLink: e.target.value })}
                   />
                 </Field>
               </div>

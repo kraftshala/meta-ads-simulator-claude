@@ -38,6 +38,8 @@ export interface Audience {
   ageMax: number;
   genders: "ALL" | "MEN" | "WOMEN";
   interests: string[];
+  excludedInterests: string[];
+  languages: string[];
 }
 
 export interface Platforms {
@@ -70,24 +72,34 @@ export interface AdSet {
   status: EntityStatus;
   statusHistory: StatusEvent[];
   createdAt: string;
-  endDate: string | null;
   performanceGoal: string;
   conversionLocation: string;
   budgetType: BudgetType;
   budget: number; // ignored if parent campaign.advantageBudget
+  startDate: string;
+  endDate: string | null;
+  runContinuously: boolean;
   bidStrategy: BidStrategy;
+  bidAmount: number | null; // used when bidStrategy is COST_CAP or BID_CAP
+  advantageAudience: boolean;
   audience: Audience;
   placementType: PlacementType;
   platforms: Platforms;
+  devices: "ALL" | "MOBILE" | "DESKTOP";
+  placementTypes: string[];
   adIds: string[];
 }
+
+export type DestinationType = "WEBSITE" | "SHOP" | "APP" | "CALL" | "MESSENGER";
 
 export interface Creative {
   primaryText: string;
   headline: string;
   description: string;
   cta: CallToAction;
+  destinationType: DestinationType;
   destinationUrl: string;
+  displayLink: string;
   mediaColor: string; // placeholder swatch color for creative preview
   mediaLabel: string;
 }
@@ -101,6 +113,7 @@ export interface Ad {
   createdAt: string;
   format: AdFormat;
   pageName: string;
+  instagramAccount: string;
   creative: Creative;
 }
 

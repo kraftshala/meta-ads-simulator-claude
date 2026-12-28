@@ -8,37 +8,54 @@ import { createSeedData } from "./seed";
 import {
   Ad,
   AdSet,
+  BidStrategy,
   Campaign,
   CallToAction,
+  DestinationType,
   EntityStatus,
   Objective,
-  OBJECTIVE_META,
 } from "./types";
 
 export interface NewCampaignDraft {
   campaignName: string;
   objective: Objective;
+  specialAdCategories: string[];
   advantageBudget: boolean;
   budgetType: "DAILY" | "LIFETIME";
   budget: number;
 
   adSetName: string;
+  conversionLocation: string;
+  performanceGoal: string;
+  startDate: string;
+  runContinuously: boolean;
+  endDate: string | null;
+  bidStrategy: BidStrategy;
+  bidAmount: number | null;
+  advantageAudience: boolean;
   ageMin: number;
   ageMax: number;
   genders: "ALL" | "MEN" | "WOMEN";
   locations: string[];
+  languages: string[];
   interests: string[];
+  excludedInterests: string[];
   placementType: "ADVANTAGE" | "MANUAL";
   platforms: { facebook: boolean; instagram: boolean; messenger: boolean; audienceNetwork: boolean };
+  devices: "ALL" | "MOBILE" | "DESKTOP";
+  placementTypes: string[];
   adSetBudget: number;
 
   adName: string;
   pageName: string;
+  instagramAccount: string;
   primaryText: string;
   headline: string;
   description: string;
   cta: CallToAction;
+  destinationType: DestinationType;
   destinationUrl: string;
+  displayLink: string;
   mediaColor: string;
   mediaLabel: string;
   format: Ad["format"];
@@ -220,13 +237,12 @@ export const useAdsStore = create<AdsState>()(
           advantageBudget: draft.advantageBudget,
           budgetType: draft.budgetType,
           budget: draft.budget,
-          specialAdCategories: [],
+          specialAdCategories: draft.specialAdCategories,
           createdAt: simDate,
           endDate: null,
           adSetIds: [adSetId],
         };
 
-        const meta = OBJECTIVE_META[draft.objective];
         const adSet: AdSet = {
           id: adSetId,
           campaignId,
@@ -234,21 +250,29 @@ export const useAdsStore = create<AdsState>()(
           status: "ACTIVE",
           statusHistory: [{ date: simDate, status: "ACTIVE" }],
           createdAt: simDate,
-          endDate: null,
-          performanceGoal: meta.performanceGoal,
-          conversionLocation: meta.conversionLocation,
+          endDate: draft.runContinuously ? null : draft.endDate,
+          performanceGoal: draft.performanceGoal,
+          conversionLocation: draft.conversionLocation,
           budgetType: draft.budgetType,
           budget: draft.advantageBudget ? draft.budget : draft.adSetBudget,
-          bidStrategy: "LOWEST_COST",
+          startDate: draft.startDate,
+          runContinuously: draft.runContinuously,
+          bidStrategy: draft.bidStrategy,
+          bidAmount: draft.bidStrategy === "LOWEST_COST" ? null : draft.bidAmount,
+          advantageAudience: draft.advantageAudience,
           audience: {
             locations: draft.locations,
             ageMin: draft.ageMin,
             ageMax: draft.ageMax,
             genders: draft.genders,
             interests: draft.interests,
+            excludedInterests: draft.excludedInterests,
+            languages: draft.languages,
           },
           placementType: draft.placementType,
           platforms: draft.platforms,
+          devices: draft.devices,
+          placementTypes: draft.placementTypes,
           adIds: [adId],
         };
 
@@ -261,12 +285,15 @@ export const useAdsStore = create<AdsState>()(
           createdAt: simDate,
           format: draft.format,
           pageName: draft.pageName,
+          instagramAccount: draft.instagramAccount,
           creative: {
             primaryText: draft.primaryText,
             headline: draft.headline,
             description: draft.description,
             cta: draft.cta,
+            destinationType: draft.destinationType,
             destinationUrl: draft.destinationUrl,
+            displayLink: draft.displayLink,
             mediaColor: draft.mediaColor,
             mediaLabel: draft.mediaLabel,
           },
@@ -294,7 +321,12 @@ export const useAdsStore = create<AdsState>()(
     }),
     {
       name: "meta-ads-simulator-store",
-      version: 1,
+      version: 2,
+      // v2 added scheduling, bid amounts, Advantage+ audience, and ad
+      // identity/destination fields — older persisted saves don't have
+      // them, so reseed rather than risk crashing on missing fields.
+      migrate: (persisted, version) =>
+        (version < 2 ? buildInitialState() : persisted) as AdsState,
     }
   )
 );

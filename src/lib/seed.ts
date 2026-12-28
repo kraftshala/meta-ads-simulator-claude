@@ -1,5 +1,6 @@
 import { addDays } from "./date";
 import { uid } from "./id";
+import { defaultConversionLocation, defaultPerformanceGoal } from "./goals";
 import { Ad, AdSet, Campaign } from "./types";
 
 export interface SeedResult {
@@ -69,7 +70,7 @@ export function createSeedData(now: string): SeedResult {
     }
   ): AdSet {
     const createdAt = addDays(now, -opts.createdAgo);
-    const metaDefaults = OBJECTIVE_DEFAULTS[campaign.objective];
+    const conversionLocation = defaultConversionLocation(campaign.objective);
     const as: AdSet = {
       id: uid("ads"),
       campaignId: campaign.id,
@@ -78,20 +79,28 @@ export function createSeedData(now: string): SeedResult {
       statusHistory: [{ date: createdAt, status: "ACTIVE" }],
       createdAt,
       endDate: null,
-      performanceGoal: metaDefaults.performanceGoal,
-      conversionLocation: metaDefaults.conversionLocation,
+      performanceGoal: defaultPerformanceGoal(campaign.objective, conversionLocation),
+      conversionLocation,
       budgetType: "DAILY",
       budget: opts.budget ?? 25,
+      startDate: createdAt,
+      runContinuously: true,
       bidStrategy: opts.bidStrategy ?? "LOWEST_COST",
+      bidAmount: null,
+      advantageAudience: true,
       audience: {
         locations: opts.locations ?? ["United States"],
         ageMin: opts.ageMin ?? 18,
         ageMax: opts.ageMax ?? 65,
         genders: opts.genders ?? "ALL",
         interests: opts.interests ?? [],
+        excludedInterests: [],
+        languages: [],
       },
       placementType: opts.placementType ?? "ADVANTAGE",
       platforms: opts.platforms ?? platforms(true, true, true, true),
+      devices: "ALL",
+      placementTypes: ["Feeds", "Stories", "Reels", "In-stream ads", "Search results"],
       adIds: [],
     };
     adSets.push(as);
@@ -116,6 +125,7 @@ export function createSeedData(now: string): SeedResult {
     }
   ): Ad {
     const createdAt = addDays(now, -opts.createdAgo);
+    const pageName = opts.pageName ?? "Northside Supply Co.";
     const ad: Ad = {
       id: uid("ad"),
       adSetId: adSet.id,
@@ -124,13 +134,16 @@ export function createSeedData(now: string): SeedResult {
       statusHistory: [{ date: createdAt, status: "ACTIVE" }],
       createdAt,
       format: opts.format ?? "SINGLE_IMAGE",
-      pageName: opts.pageName ?? "Northside Supply Co.",
+      pageName,
+      instagramAccount: pageName,
       creative: {
         primaryText: opts.primaryText,
         headline: opts.headline,
         description: opts.description ?? "",
         cta: opts.cta ?? "SHOP_NOW",
+        destinationType: "WEBSITE",
         destinationUrl: opts.destinationUrl ?? "https://example.com",
+        displayLink: "example.com",
         mediaColor: opts.mediaColor,
         mediaLabel: opts.mediaLabel,
       },
@@ -361,12 +374,3 @@ export function createSeedData(now: string): SeedResult {
 
   return { campaigns, adSets, ads };
 }
-
-const OBJECTIVE_DEFAULTS: Record<Campaign["objective"], { performanceGoal: string; conversionLocation: string }> = {
-  AWARENESS: { performanceGoal: "Maximize reach of ads", conversionLocation: "N/A" },
-  TRAFFIC: { performanceGoal: "Maximize link clicks", conversionLocation: "Website" },
-  ENGAGEMENT: { performanceGoal: "Maximize engagement", conversionLocation: "On your post" },
-  LEADS: { performanceGoal: "Maximize number of leads", conversionLocation: "Instant Forms" },
-  APP_PROMOTION: { performanceGoal: "Maximize app installs", conversionLocation: "App" },
-  SALES: { performanceGoal: "Maximize number of conversions", conversionLocation: "Website" },
-};
